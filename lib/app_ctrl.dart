@@ -32,6 +32,8 @@ class AppCtrl {
         ),
   );
 
+  List<int> remove = [];
+
   Future<List<AddressModel>> get loadAddress =>
       get(Uri.parse('$baseUrl/addresses'), headers: authHeader).then((value) {
         try {
@@ -40,11 +42,6 @@ class AppCtrl {
             final list = (body['data'] as List)
                 .map((e) => AddressModel.fromJson(e))
                 .toList();
-
-            address = list
-                .where((element) => element.isDefault)
-                .firstOrNull
-                ?.id;
 
             return list;
           }

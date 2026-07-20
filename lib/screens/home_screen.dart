@@ -93,14 +93,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          PopupMenuButton(
+          PopupMenuButton<Sort>(
             onSelected: (value) {
               setState(() {
                 sort = value;
               });
             },
             itemBuilder: (context) => Sort.values
-                .map((e) => PopupMenuItem(child: Text(e.l), value: e))
+                .map((e) => PopupMenuItem(value: e, child: Text(e.l)))
                 .toList(),
             child: Text(sort.l),
           ),
@@ -120,21 +120,27 @@ class _HomeScreenState extends State<HomeScreen> {
                         'keyword': keyword.text,
                       },
                     ),
-                  ).then((value) {
-                    try {
-                      final body = jsonDecode(value.body);
-                      if (value.statusCode == 200) {
-                        return (body['data'] as List)
-                            .map((e) => StoreModel.fromJson(e))
-                            .toList();
+                    headers: authHeader,
+                  ).then(
+                    (value) {
+                      try {
+                        final body = jsonDecode(value.body);
+                        if (value.statusCode == 200) {
+                          return (body['data'] as List)
+                              .map((e) => StoreModel.fromJson(e))
+                              .toList();
+                        }
+                      } catch (e, s) {
+                        print(e);
+                        print(s);
                       }
-                    } catch (e, s) {
+                      return [];
+                    },
+                    onError: (e, s) {
                       print(e);
                       print(s);
-                    }
-
-                    return [];
-                  }),
+                    },
+                  ),
               builder: (context, asyncSnapshot) {
                 if (asyncSnapshot.connectionState == .waiting) {
                   return Center(child: CircularProgressIndicator());
@@ -171,6 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         Text('최소 ${e.minOrderPrice}'),
                                       ],
                                     ),
+                                    Text('배달팁 ${e.deliveryFee}'),
 
                                     Text(e.category.l),
                                     /*

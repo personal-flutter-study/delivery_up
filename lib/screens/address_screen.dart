@@ -32,70 +32,82 @@ class _AddressScreenState extends State<AddressScreen> {
   Widget build(BuildContext context) {
     return BaseScaffold(
       appBar: AppBar(title: Text('배송지 관리')),
-      child: Column(
-        children: [
-          FutureBuilder<List<AddressModel>>(
-            future: appCtrl.loadAddress,
-            builder: (context, asyncSnapshot) {
-              if (asyncSnapshot.connectionState == .waiting) {
-                return Center(child: CircularProgressIndicator());
-              }
-
-              final data = asyncSnapshot.data;
-
-              if (data == null || data.isEmpty) {
-                return Center(child: Text('조회할 수 없습니다.'));
-              }
-
-              return StatefulBuilder(
-                builder: (context, set) {
-                  return Column(
-                    children: data
-                        .map(
-                          (e) => GestureDetector(
-                            onTap: () {
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            FutureBuilder<List<AddressModel>>(
+              future: appCtrl.loadAddress,
+              builder: (context, asyncSnapshot) {
+                if (asyncSnapshot.connectionState == .waiting) {
+                  return Center(child: CircularProgressIndicator());
+                }
+        
+                final data = asyncSnapshot.data
+                  ?..removeWhere(
+                    (element) => appCtrl.remove.contains(element.id),
+                  );
+        
+                if (data == null || data.isEmpty) {
+                  return Center(child: Text('조회할 수 없습니다.'));
+                }
+        
+                print('변경 값 : ${appCtrl.address}');
+        
+                return Column(
+                  children: data
+                      .map(
+                        (e) => GestureDetector(
+                          onTap: () {
+                            setState(() {
                               appCtrl.address = e.id;
                               print(appCtrl.address);
-
-                              set(() {});
-                            },
-                            child: Card(
-                              child: Column(
-                                spacing: 12,
-                                children: [
-                                  Row(
-                                    spacing: 12,
-                                    children: [
-                                      Text(e.address),
-
-                                      if (appCtrl.address == e.id) Text('대표'),
-                                    ],
-                                  ),
-                                  Text(e.addressDetail),
-                                  Text(e.label.l),
-                                ],
-                              ),
+                            });
+                          },
+                          child: Card(
+                            child: Column(
+                              spacing: 12,
+                              children: [
+                                Row(
+                                  spacing: 12,
+                                  children: [
+                                    Text(e.address),
+        
+                                    if (appCtrl.address == e.id) Text('대표'),
+                                  ],
+                                ),
+                                Text(e.addressDetail ?? '미정'),
+                                Text(e.label.l),
+        
+                                IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      appCtrl.remove.add(e.id);
+                                    });
+                                  },
+                                  icon: Icon(Icons.delete),
+                                ),
+                              ],
                             ),
                           ),
-                        )
-                        .toList(),
-                  );
-                },
-              );
-
-              /*
-              배송지 항목에는 라벨, 주소, 상세주소가 표시되어야 한다.
-*/
-            },
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              await _Bottom().show(context);
-              setState(() {});
-            },
-            child: Text('배송지 추가'),
-          ),
-        ],
+                        ),
+                      )
+                      .toList(),
+                );
+        
+                /*
+                배송지 항목에는 라벨, 주소, 상세주소가 표시되어야 한다.
+        */
+              },
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                await _Bottom().show(context);
+                setState(() {});
+              },
+              child: Text('배송지 추가'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -126,7 +138,8 @@ class _BottomState extends State<_Bottom> {
           decoration: InputDecoration(hintText: '주소'),
         ),
         TextField(
-          controller: address,
+          controller: addressDetail,
+          maxLength: 50,
           decoration: InputDecoration(hintText: '상세주소'),
         ),
 

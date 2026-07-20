@@ -63,6 +63,7 @@ class _StoreDetailScreenState extends State<StoreDetailScreen> {
         title: Text(store.name),
         actions: [
           IconButton(
+            key: Key('Wla'),
             onPressed: () {
               if (favorite) {
                 post(

@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:delivery_up_poc_5/models/order_model.dart';
 import 'package:delivery_up_poc_5/widgets/base_scaffold.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart';
 import 'package:image_picker/image_picker.dart';
+
+import 'package:path/path.dart' as p;
 
 import '../utils.dart';
 
@@ -133,7 +136,9 @@ class _BottomState extends State<_Bottom> {
 
       if (file.existsSync()) {
         provider = FileImage(file);
-      } else {}
+      } else {
+        provider = AssetImage(file.path);
+      }
     }
     return Column(
       children: [
@@ -190,13 +195,44 @@ class _BottomState extends State<_Bottom> {
                 "rating": star,
                 "content": review.text,
               }),
-            ).then((value) {
+            ).then((value) async {
               try {
                 final body = jsonDecode(value.body);
 
                 print(body);
                 if (value.statusCode == 201) {
                   '리뷰가 등록되었습니다'.snack();
+                  final id = body['data']['reviewId'];
+                  if (image != null) {
+                    final req = MultipartRequest(
+                      'POST',
+                      Uri.parse('$baseUrl/reviews/$id/image'),
+                    );
+
+                    req.headers.addAll(authHeader);
+
+                    final file = File(image!.path);
+                    req.files.add(
+                      file.existsSync()
+                          ? await .fromPath(
+                              'image',
+                              image!.path,
+                              contentType: MediaType.parse('image/*'),
+                            )
+                          : .fromBytes(
+                              'image',
+                              filename: p.basename(file.path),
+                              (await rootBundle.load(
+                                file.path,
+                              )).buffer.asUint8List(),
+                              contentType: MediaType.parse('image/*'),
+                            ),
+                    );
+                    final res = await Response.fromStream(await req.send());
+                    final body = jsonDecode(res.body);
+                    print(body);
+                  }
+
                   context.back();
                 }
               } catch (e, s) {

@@ -10,6 +10,11 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path/path.dart' as p;
+
+import '../main.dart';
+
+const String imageKey = 'imageKey';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,8 +24,15 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final email = TextEditingController();
-  final pw = TextEditingController();
+  XFile? image;
+
+  @override
+  void initState() {
+    final path = prefs.getString(imageKey);
+    if (path != null) image = XFile(path);
+
+    super.initState();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,39 +54,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (value.isEmpty) {
             return Column(
               children: [
-                TextField(
-                  controller: email,
-                  decoration: InputDecoration(hintText: '이메일'),
-                ),
-                TextField(
-                  controller: pw,
-                  decoration: InputDecoration(hintText: '비밀번호'),
-                ),
-
                 ElevatedButton(
                   onPressed: () {
-                    post(
-                      Uri.parse('$baseUrl/auth/login'),
-                      headers: baseHeader,
-                      body: jsonEncode({
-                        "email": email.text,
-                        "password": pw.text,
-                      }),
-                    ).then((value) {
-                      try {
-                        final body = jsonDecode(value.body);
-                        print(body);
-                        if (value.statusCode == 200) {
-                          appCtrl.user = body['data']['user'];
-                          appCtrl.token.value = body['data']['token'];
-
-                          appCtrl.loadAddress;
-                        }
-                      } catch (e, s) {
-                        print(e);
-                        print(s);
-                      }
-                    });
+                    _Bottom().show(context);
                   },
                   child: Text('로그인'),
                 ),
@@ -91,6 +73,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     PopupMenuItem(
                       onTap: () async {
                         image = await ImagePicker().pickImage(source: .camera);
+
+                        if (image != null) {
+                          final name = p.basename(image!.path);
+                          final save = p.join(dir.path, name);
+                          await File(image!.path).copy(save);
+                          await prefs.setString(imageKey, save);
+                        }
+
                         setState(() {});
                       },
                       child: Text('카메라로 촬영'),
@@ -98,6 +88,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     PopupMenuItem(
                       onTap: () async {
                         image = await ImagePicker().pickImage(source: .gallery);
+
+                        final name = p.basename(image!.path);
+                        final save = p.join(dir.path, name);
+                        await File(image!.path).copy(save);
+                        await prefs.setString(imageKey, save);
                         setState(() {});
                       },
                       child: Text('갤러리에서 선택'),
@@ -249,6 +244,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+}
 
-  XFile? image;
+class _Bottom extends StatefulWidget {
+  const _Bottom({super.key});
+
+  show(context) =>
+      showModalBottomSheet(context: context, builder: (context) => this);
+
+  @override
+  State<_Bottom> createState() => _BottomState();
+}
+
+class _BottomState extends State<_Bottom> {
+  final email = TextEditingController();
+  final pw = TextEditingController();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        TextField(
+          controller: email,
+          decoration: InputDecoration(hintText: '이메일'),
+        ),
+        TextField(
+          controller: pw,
+          decoration: InputDecoration(hintText: '비밀번호'),
+        ),
+
+        ElevatedButton(
+          onPressed: () {
+            post(
+              Uri.parse('$baseUrl/auth/login'),
+              headers: baseHeader,
+              body: jsonEncode({"email": email.text, "password": pw.text}),
+            ).then((value) {
+              try {
+                final body = jsonDecode(value.body);
+                print(body);
+                if (value.statusCode == 200) {
+                  appCtrl.user = body['data']['user'];
+                  appCtrl.token.value = body['data']['token'];
+
+                  context.back();
+
+                  appCtrl.loadAddress.then((value) {
+                    appCtrl.address = value
+                        .where((element) => element.isDefault)
+                        .firstOrNull
+                        ?.id;
+                  });
+                }
+              } catch (e, s) {
+                print(e);
+                print(s);
+              }
+            });
+          },
+          child: Text('로그인'),
+        ),
+      ],
+    );
+  }
 }

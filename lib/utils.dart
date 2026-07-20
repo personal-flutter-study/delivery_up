@@ -19,5 +19,5 @@ extension QB on BuildContext {
 }
 
 extension QS on String {
-  snack() => channelM.invokeListMethod('t', {'m': this});
+  Future snack() => channelM.invokeMethod('t', {'m': this});
 }

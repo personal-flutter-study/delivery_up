@@ -4,7 +4,7 @@ class AddressModel {
   final int id;
   final AddLabel label;
   final String address;
-  final String addressDetail;
+  final String? addressDetail;
   final bool isDefault;
 
   AddressModel({
